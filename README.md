@@ -8,8 +8,6 @@ Aplicación web para controlar gastos personales a partir de la cartola bancaria
 
 Las cartolas de los bancos chilenos traen glosas como `COMPRA NAC 4413 PAYU*RAPPI` o `DL*NETFLIX.COM`, sin categoría ni orden. Revisarlas a mano para saber cuánto va a delivery, supermercado o suscripciones es lento, y las planillas se rompen con cada formato distinto. Mis Gastos automatiza esa lectura: el movimiento se convierte en un comercio legible (`RAPPI`) y en una categoría (`Delivery`) sin que tengas que configurar nada.
 
-> **[Espacio para captura o GIF del dashboard]**
-> Reemplazar esta línea por `![Dashboard](docs/dashboard.gif)` cuando exista el archivo.
 
 ## Funcionalidades
 
