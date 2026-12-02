@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Bases de datos locales y secretos
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+
+# PRIVACIDAD: nunca subir cartolas reales (traen RUT, cuentas y movimientos).
+# Se ignora todo en data/ y cualquier planilla/CSV; solo se permite el ejemplo inventado.
+data/*
+*.xlsx
+*.xls
+*.csv
+*.pdf
+!data/cartola_ejemplo.csv
+!backend/tests/fixtures/**
+
+# Configuración local del editor/Claude (contiene rutas de la máquina)
+.claude/
