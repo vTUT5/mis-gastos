@@ -28,3 +28,16 @@ export function formatMonth(ym) {
 export function formatPercent(n) {
   return `${Number(n).toLocaleString('es-CL', { maximumFractionDigits: 1 })}%`
 }
+
+// "2026-11" -> "nov 2026"
+export function formatMonthShort(ym) {
+  const [year, month] = ym.split('-')
+  return `${MONTHS[Number(month) - 1].slice(0, 3)} ${year}`
+}
+
+// "50.000" -> 50000, "$ 50000" -> 50000. Devuelve null si no es un monto entero válido.
+export function parseCLP(text) {
+  const clean = String(text ?? '').replace(/[$\s]/g, '')
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(clean)) return null
+  return Number(clean.replace(/\./g, ''))
+}

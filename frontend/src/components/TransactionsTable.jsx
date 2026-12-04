@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { colorFor } from '../categoryColors'
+import CategoryEditor from './CategoryEditor'
 import { formatCLP, formatDate } from '../format'
 
 export default function TransactionsTable({
@@ -7,6 +7,7 @@ export default function TransactionsTable({
   categories,
   category,
   onCategoryChange,
+  onCategorySaved,
   loading,
 }) {
   const [search, setSearch] = useState('')
@@ -86,12 +87,11 @@ export default function TransactionsTable({
                     <td className="nowrap">{formatDate(t.date)}</td>
                     <td title={t.description_raw}>{t.merchant}</td>
                     <td>
-                      <span
-                        className="badge"
-                        style={{ '--badge-color': colorFor(t.category) }}
-                      >
-                        {t.category}
-                      </span>
+                      <CategoryEditor
+                        transaction={t}
+                        categories={categories}
+                        onSaved={onCategorySaved}
+                      />
                     </td>
                     <td className={`num nowrap ${isExpense ? 'amount--expense' : 'amount--income'}`}>
                       {isExpense ? '-' : '+'}

@@ -32,7 +32,9 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 def init_db() -> None:
     from . import models  # noqa: F401  (registra las tablas en Base)
 
-    Base.metadata.create_all(engine)
+    from .migrations import run_migrations
+
+    run_migrations(engine)
 
 
 def get_db() -> Iterator[Session]:

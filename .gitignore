@@ -13,6 +13,10 @@ dist/
 *.db-journal
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
 .env
 .env.*
 
@@ -28,3 +32,4 @@ data/*
 
 # Configuración local del editor/Claude (contiene rutas de la máquina)
 .claude/
+*.bak

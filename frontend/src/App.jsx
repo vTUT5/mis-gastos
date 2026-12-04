@@ -1,70 +1,51 @@
-import { useCallback, useEffect, useState } from 'react'
-import {
-  deleteAllTransactions,
-  getCategories,
-  getSummary,
-  getTransactions,
-} from './api'
+import { useEffect, useState } from 'react'
+import { deleteAllTransactions } from './api'
+import BudgetAlert from './components/BudgetAlert'
+import BudgetsPanel from './components/BudgetsPanel'
 import CategoryPieChart from './components/CategoryPieChart'
+import LearnedRules from './components/LearnedRules'
 import MonthSelector from './components/MonthSelector'
+import MonthlyChart from './components/MonthlyChart'
+import SubscriptionsCard from './components/SubscriptionsCard'
 import SummaryCards from './components/SummaryCards'
 import TransactionsTable from './components/TransactionsTable'
 import UploadZone from './components/UploadZone'
+import { useDashboardData } from './hooks/useDashboardData'
+import { categoryUpdatedMessage } from './insights'
+
+const NOTICE_DURATION_MS = 8000
 
 export default function App() {
-  const [month, setMonth] = useState('')
-  const [category, setCategory] = useState('')
-  const [summary, setSummary] = useState(null)
-  const [transactions, setTransactions] = useState([])
-  const [categories, setCategories] = useState([])
-  const [error, setError] = useState('')
-  // Se incrementa para forzar una recarga (tras subir o borrar datos).
-  const [reloadKey, setReloadKey] = useState(0)
-  // Clave de la última carga terminada; mientras difiera de la actual, se está cargando.
-  const [loadedKey, setLoadedKey] = useState(null)
+  const {
+    month,
+    setMonth,
+    category,
+    setCategory,
+    summary,
+    transactions,
+    monthly,
+    budgets,
+    categories,
+    subscriptions,
+    rules,
+    error,
+    setActionError,
+    loading,
+    reload,
+  } = useDashboardData()
+  // Mensaje de confirmación (tipo toast) para correcciones de categoría y reglas.
+  const [notice, setNotice] = useState('')
 
-  const requestKey = `${month}|${category}|${reloadKey}`
-  const loading = loadedKey !== requestKey
-
-  // Las categorías se piden una sola vez al montar.
   useEffect(() => {
-    const controller = new AbortController()
-    getCategories(controller.signal)
-      .then(setCategories)
-      .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message)
-      })
-    return () => controller.abort()
-  }, [])
+    if (!notice) return undefined
+    const timer = setTimeout(() => setNotice(''), NOTICE_DURATION_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
-  // Una sola fuente de carga: cada cambio de filtros o de reloadKey cancela la petición anterior.
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    const key = `${month}|${category}|${reloadKey}`
-    Promise.all([
-      getSummary({ month }, signal),
-      getTransactions({ month, category }, signal),
-    ])
-      .then(([summaryData, txData]) => {
-        setSummary(summaryData)
-        setTransactions(txData)
-        setError('')
-        setLoadedKey(key)
-        // Si el mes elegido ya no existe, vuelve a "Todos los meses" sin pisar una selección más nueva.
-        if (month && !summaryData.months_available.includes(month)) {
-          setMonth((current) => (current === month ? '' : current))
-        }
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.message)
-        setLoadedKey(key)
-      })
-    return () => controller.abort()
-  }, [month, category, reloadKey])
-
-  const reload = useCallback(() => setReloadKey((key) => key + 1), [])
+  function announce(text) {
+    setNotice(text)
+    reload('transactions')
+  }
 
   async function handleDeleteAll() {
     if (!window.confirm('¿Seguro que quieres borrar todos tus movimientos? Esta acción no se puede deshacer.')) {
@@ -74,13 +55,14 @@ export default function App() {
       await deleteAllTransactions()
       setMonth('')
       setCategory('')
-      reload()
+      setNotice('')
+      reload('all')
     } catch (err) {
-      setError(err.message)
+      setActionError(err.message)
     }
   }
 
-  const hasData = summary && (summary.months_available.length > 0)
+  const hasData = summary && summary.months_available.length > 0
 
   return (
     <div className="app">
@@ -90,13 +72,19 @@ export default function App() {
       </header>
 
       <main>
-        <UploadZone onUploaded={reload} />
+        <BudgetAlert budgets={budgets?.budgets} month={budgets?.month ?? month} />
+
+        <UploadZone onUploaded={() => reload('all')} />
 
         {error && (
           <p className="message message--error" role="alert">
             {error}
           </p>
         )}
+
+        <div aria-live="polite" role="status">
+          {notice && <p className="message message--ok">{notice}</p>}
+        </div>
 
         {loading && !summary && <p className="muted loading">Cargando…</p>}
 
@@ -125,18 +113,32 @@ export default function App() {
               {loading && <span className="muted" role="status">Actualizando…</span>}
             </div>
             <SummaryCards summary={summary} />
-            <CategoryPieChart
-              data={summary.by_category}
-              selected={category}
-              onSelect={setCategory}
-            />
+            <div className="grid-2">
+              <CategoryPieChart
+                data={summary.by_category}
+                selected={category}
+                onSelect={setCategory}
+              />
+              <MonthlyChart monthly={monthly} monthsAvailable={summary.months_available} />
+            </div>
+            <div className="grid-2">
+              <BudgetsPanel
+                budgets={budgets}
+                categories={categories}
+                month={month}
+                onChanged={() => reload('budgets')}
+              />
+              <SubscriptionsCard subscriptions={subscriptions} />
+            </div>
             <TransactionsTable
               transactions={transactions}
               categories={categories}
               category={category}
               onCategoryChange={setCategory}
+              onCategorySaved={(result) => announce(categoryUpdatedMessage(result))}
               loading={loading}
             />
+            <LearnedRules rules={rules} onForgotten={announce} />
             <div className="danger-zone">
               <button type="button" className="link-danger" onClick={handleDeleteAll}>
                 Borrar todos los datos

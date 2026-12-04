@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest'
-import { formatCLP, formatDate, formatMonth, formatPercent } from './format'
+import { formatCLP, formatDate, formatMonth, formatMonthShort, formatPercent, parseCLP } from './format'
 
 const norm = (s) => s.replace(/\s/g, ' ')
 
@@ -35,5 +35,32 @@ describe('formatPercent', () => {
   it('formats with one decimal at most', () => {
     expect(formatPercent(12.34)).toBe('12,3%')
     expect(formatPercent(100)).toBe('100%')
+  })
+})
+
+describe('formatMonthShort', () => {
+  it('returns abbreviated month and year', () => {
+    expect(formatMonthShort('2026-11')).toBe('nov 2026')
+    expect(formatMonthShort('2026-09')).toBe('sep 2026')
+  })
+})
+
+describe('parseCLP', () => {
+  it('parses plain and dotted amounts', () => {
+    expect(parseCLP('50000')).toBe(50000)
+    expect(parseCLP('50.000')).toBe(50000)
+    expect(parseCLP('1.250.000')).toBe(1250000)
+  })
+  it('ignores currency symbol and spaces', () => {
+    expect(parseCLP('$ 50.000')).toBe(50000)
+    expect(parseCLP(' 7500 ')).toBe(7500)
+  })
+  it('returns null for invalid input', () => {
+    expect(parseCLP('')).toBeNull()
+    expect(parseCLP('abc')).toBeNull()
+    expect(parseCLP('50,5')).toBeNull()
+    expect(parseCLP('-100')).toBeNull()
+    expect(parseCLP('12.34')).toBeNull()
+    expect(parseCLP(null)).toBeNull()
   })
 })
